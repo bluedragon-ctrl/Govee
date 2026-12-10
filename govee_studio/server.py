@@ -13,17 +13,11 @@ STATIC = Path(__file__).parent / "static"
 class Player:
     def __init__(self):
         self.dev = None
-        self.cfg = {"cols": 20, "rows": 26, "order": "col"}
+        # H70B3: 20 strands x 26 LEDs. UI and device are both row-major, pixel 0 top-left.
+        self.cfg = {"cols": 20, "rows": 26}
         self.thread = None
         self.stop_evt = threading.Event()
         self.current = None
-
-    def _map(self, rgb):
-        """UI is row-major (x,y). Convert to device segment order."""
-        if self.cfg["order"] == "col":
-            c, r = self.cfg["cols"], self.cfg["rows"]
-            return [rgb[y * c + x] for x in range(c) for y in range(r)]
-        return rgb
 
     def stop(self):
         self.stop_evt.set()
@@ -34,7 +28,11 @@ class Player:
     def play(self, anim):
         self.stop()
         self.stop_evt = threading.Event()
-        self.current = anim.get("name")
+        if (anim.get("cols"), anim.get("rows")) != (self.cfg["cols"], self.cfg["rows"]):
+            raise ValueError(f"animation is {anim.get('cols')}x{anim.get('rows')}, "
+                             f"curtain is {self.cfg['cols']}x{self.cfg['rows']}")
+        anim = dict(anim, fps=min(anim.get("fps", lan.MAX_FPS), lan.MAX_FPS))
+        self.current = anim.get("name") or anim.get("generator")
         self.thread = threading.Thread(target=self._run, args=(anim, self.stop_evt), daemon=True)
         self.thread.start()
 
@@ -43,7 +41,7 @@ class Player:
             if evt.is_set() or not self.dev:
                 break
             t0 = time.time()
-            self.dev.frame(self._map(rgb))
+            self.dev.frame(rgb)
             evt.wait(max(0, dt - (time.time() - t0)))
         self.current = None
 
@@ -93,22 +91,21 @@ class H(BaseHTTPRequestHandler):
                 self._json(lan.discover(ip=b.get("ip") or None))
             elif p == "/api/connect":
                 P.stop()
-                P.dev = lan.Device(b["ip"])
-                P.cfg.update({k: b[k] for k in ("cols", "rows", "order") if k in b})
+                P.cfg.update({k: int(b[k]) for k in ("cols", "rows") if k in b})
+                P.dev = lan.Device(b["ip"], P.cfg["cols"], P.cfg["rows"])
                 self._json({"ok": True})
             elif p == "/api/power":
                 P.stop(); P.dev.power(b["on"]); self._json({"ok": True})
             elif p == "/api/brightness":
                 P.dev.brightness(b["value"]); self._json({"ok": True})
             elif p == "/api/color":
-                P.stop(); P.dev.razer(False); P.dev.color(*b["rgb"]); self._json({"ok": True})
+                P.stop(); P.dev.color(*b["rgb"]); self._json({"ok": True})
             elif p == "/api/play":
                 if not P.dev:
                     return self._json({"error": "not connected"}, 400)
                 P.play(b); self._json({"ok": True})
             elif p == "/api/stop":
-                P.stop()
-                if P.dev: P.dev.razer(False)
+                P.stop()  # the last picture stays on the curtain
                 self._json({"ok": True})
             elif p == "/api/save":
                 self._json({"name": animations.save(b)})

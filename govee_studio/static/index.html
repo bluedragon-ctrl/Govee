@@ -21,7 +21,6 @@ input[type=number]{width:55px} input[type=color]{padding:0;width:40px;height:28p
  <select id="devs" style="width:100%"></select>
  <input id="ip" placeholder="or type IP" style="width:96%">
  <div>Cols <input id="cols" type="number" value="20"> Rows <input id="rows" type="number" value="26"></div>
- <div>Segment order <select id="order"><option value="col">column-major (H70B3)</option><option value="row">row-major</option></select></div>
  <button onclick="connect()">Connect</button>
  <h3>Basics</h3>
  <button onclick="post('/api/power',{on:true})">On</button><button onclick="post('/api/power',{on:false})">Off</button>
@@ -34,7 +33,7 @@ input[type=number]{width:55px} input[type=color]{padding:0;width:40px;height:28p
 <main>
  <div>
   Name <input id="name" value="my-animation" style="width:130px">
-  FPS <input id="fps" type="number" value="8" min="1" max="30">
+  FPS <input id="fps" type="number" value="8" min="1" max="10" title="the curtain handles up to 10 frames/s">
   <label><input type="checkbox" id="loop" checked> loop</label>
   <button onclick="save()">Save</button>
   <button onclick="playDev()">▶ Play on curtain</button>
@@ -83,13 +82,13 @@ async function discover(){msg('Scanning…');const l=await api('/api/discover',{
  $('devs').innerHTML=l.map(d=>`<option value="${d.ip}">${d.sku} ${d.ip}</option>`).join('');
  if(l.length){$('ip').value=l[0].ip;msg('Found '+l.length)}else msg('No reply. Check: LAN Control on in Govee Home; allow Python through the firewall (UDP 4002 in); try typing the curtain IP (from the router/app) then Scan again.')}
 $('devs').onchange=()=>$('ip').value=$('devs').value;
-async function connect(){const r=await api('/api/connect',{ip:$('ip').value,cols:+$('cols').value,rows:+$('rows').value,order:$('order').value});
+async function connect(){const r=await api('/api/connect',{ip:$('ip').value,cols:+$('cols').value,rows:+$('rows').value});
  if(!r.error){cols=+$('cols').value;rows=+$('rows').value;frames=[blank()];cur=0;build();msg('Connected')}}
 function solid(){const h=$('solid').value;post('/api/color',{rgb:[1,3,5].map(i=>parseInt(h.substr(i,2),16))})}
 async function load(n){const a=await api('/api/animations/'+n);cols=a.cols;rows=a.rows;frames=a.frames;cur=0;
  $('name').value=a.name;$('fps').value=a.fps;$('loop').checked=a.loop!==false;build()}
 async function refresh(){const s=await api('/api/state');
- $('gens').innerHTML=s.generators.map(g=>`<button onclick="post('/api/play',{name:'${g}',cols:${s.cfg.cols},rows:${s.cfg.rows},fps:15,generator:'${g}'})">${g}</button>`).join(' ');
+ $('gens').innerHTML=s.generators.map(g=>`<button onclick="post('/api/play',{name:'${g}',cols:${s.cfg.cols},rows:${s.cfg.rows},fps:10,generator:'${g}'})">${g}</button>`).join(' ');
  $('saved').innerHTML=s.saved.map(n=>`<div><button onclick="load('${n}')">${n}</button></div>`).join('')||'<small>none yet</small>';
  if(s.ip){$('ip').value=s.ip;cols=s.cfg.cols;rows=s.cfg.rows;$('cols').value=cols;$('rows').value=rows;}}
 (async()=>{await refresh();frames=[blank()];build()})();

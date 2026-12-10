@@ -11,13 +11,19 @@ animation editor and built-in procedural effects (rainbow, wave, rain, fire, twi
 Animations are saved as JSON in `animations/`.
 
 ## H70B3 (Curtain Lights 2)
-520 LEDs = 20 strands x 26 LEDs, so defaults are 20 cols x 26 rows, column-major.
-Per-pixel LAN control on this model is unverified (one Home Assistant report says only
-on/off works). Run the **scan** effect: if a single white dot walks the curtain, per-pixel
-works; if the whole curtain just changes or does nothing, this firmware only supports
-on/off/colour/brightness and animations would have to be whole-curtain colour only.
+520 LEDs = 20 strands x 26 LEDs: 20 cols x 26 rows, row-major, pixel 0 is the top-left
+LED seen from the front. Verified on firmware wifi 1.06.24 / ble 1.01.34 with the
+**scan** effect: the dot walks the top row left to right, then the next row.
 
-## Notes
-- Per-pixel frames use the Govee "razer" packet stream. The packet layout and the
-  curtain's segment order/grid size are device-specific: adjust *Segment order* and
-  cols/rows if the picture is scrambled.
+Per-pixel control works over LAN, up to 10 frames/s, but not with the "razer"
+(DreamView) stream: on this model razer frames only blank the curtain. Each frame is
+instead sent as a 20x26 PNG picture upload, using the same packets as the Govee app's
+Bluetooth protocol, tunnelled through the LAN `ptReal` command. The packet format is
+documented at the top of `govee_studio/lan.py`.
+
+The curtain only animates smoothly when a whole picture fits in one small UDP
+datagram, so detailed frames (gradients, noise) are sent with fewer colour levels.
+Simple pixel art goes through in full colour.
+
+The last frame stays on the curtain after *Stop*. *Solid* or the Govee app switch it
+back to normal modes.
