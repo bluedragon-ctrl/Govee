@@ -13,7 +13,7 @@ STATIC = Path(__file__).parent / "static"
 class Player:
     def __init__(self):
         self.dev = None
-        self.cfg = {"cols": 20, "rows": 15, "order": "row"}
+        self.cfg = {"cols": 20, "rows": 26, "order": "col"}
         self.thread = None
         self.stop_evt = threading.Event()
         self.current = None

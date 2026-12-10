@@ -10,6 +10,13 @@ animation editor and built-in procedural effects (rainbow, wave, rain, fire, twi
 
 Animations are saved as JSON in `animations/`.
 
+## H70B3 (Curtain Lights 2)
+520 LEDs = 20 strands x 26 LEDs, so defaults are 20 cols x 26 rows, column-major.
+Per-pixel LAN control on this model is unverified (one Home Assistant report says only
+on/off works). Run the **scan** effect: if a single white dot walks the curtain, per-pixel
+works; if the whole curtain just changes or does nothing, this firmware only supports
+on/off/colour/brightness and animations would have to be whole-curtain colour only.
+
 ## Notes
 - Per-pixel frames use the Govee "razer" packet stream. The packet layout and the
   curtain's segment order/grid size are device-specific: adjust *Segment order* and

@@ -67,7 +67,13 @@ def _twinkle(cols, rows, t, p):
             for _ in range(cols * rows)]
 
 
-GENERATORS = {"rainbow": _rainbow, "wave": _wave, "rain": _rain, "fire": _fire, "twinkle": _twinkle}
+def _scan(cols, rows, t, p):
+    """Test pattern: one white pixel walks through the grid in UI (row-major) order."""
+    i = int(t * 10) % (cols * rows)
+    return [(255, 255, 255) if k == i else (0, 0, 0) for k in range(cols * rows)]
+
+
+GENERATORS = {"scan": _scan, "rainbow": _rainbow, "wave": _wave, "rain": _rain, "fire": _fire, "twinkle": _twinkle}
 
 
 def frames(anim):

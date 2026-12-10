@@ -20,8 +20,8 @@ input[type=number]{width:55px} input[type=color]{padding:0;width:40px;height:28p
  <button onclick="discover()">Scan LAN</button>
  <select id="devs" style="width:100%"></select>
  <input id="ip" placeholder="or type IP" style="width:96%">
- <div>Cols <input id="cols" type="number" value="20"> Rows <input id="rows" type="number" value="15"></div>
- <div>Segment order <select id="order"><option value="row">row-major</option><option value="col">column-major</option></select></div>
+ <div>Cols <input id="cols" type="number" value="20"> Rows <input id="rows" type="number" value="26"></div>
+ <div>Segment order <select id="order"><option value="col">column-major (H70B3)</option><option value="row">row-major</option></select></div>
  <button onclick="connect()">Connect</button>
  <h3>Basics</h3>
  <button onclick="post('/api/power',{on:true})">On</button><button onclick="post('/api/power',{on:false})">Off</button>
@@ -51,7 +51,7 @@ input[type=number]{width:55px} input[type=color]{padding:0;width:40px;height:28p
  <div id="grid"></div><div id="frames"></div>
 </main>
 <script>
-let cols=20,rows=15,frames=[],cur=0,down=false,erase=false,timer=null;
+let cols=20,rows=26,frames=[],cur=0,down=false,erase=false,timer=null;
 const $=id=>document.getElementById(id), blank=()=>Array(cols*rows).fill('#000000');
 const msg=t=>$('msg').textContent=t||'';
 async function api(p,b){const r=await fetch(p,b?{method:'POST',body:JSON.stringify(b)}:{});const j=await r.json();if(j.error)msg(j.error);else msg();return j}
