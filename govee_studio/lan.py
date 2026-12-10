@@ -1,0 +1,95 @@
+"""Govee LAN API client (UDP). Docs: https://app-h5.govee.com/user-manual/wlan-guide
+
+Scan:    multicast 239.255.255.250:4001, replies arrive on UDP 4002
+Control: unicast to device IP, UDP 4003
+Per-segment colours use the "razer" (DreamView) packet stream, which only some
+SKUs (e.g. curtain lights) support.
+"""
+import base64
+import json
+import socket
+import struct
+import time
+
+MCAST = "239.255.255.250"
+SCAN_PORT, LISTEN_PORT, CTRL_PORT = 4001, 4002, 4003
+
+
+def _msg(cmd, data):
+    return json.dumps({"msg": {"cmd": cmd, "data": data}}).encode()
+
+
+def discover(timeout=3.0):
+    """Return list of dicts: {ip, device, sku, ...}."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("", LISTEN_PORT))
+    s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
+                 struct.pack("4sl", socket.inet_aton(MCAST), socket.INADDR_ANY))
+    s.sendto(_msg("scan", {"account_topic": "reserve"}), (MCAST, SCAN_PORT))
+    found, end = {}, time.time() + timeout
+    while time.time() < end:
+        s.settimeout(max(0.05, end - time.time()))
+        try:
+            raw, _ = s.recvfrom(4096)
+            d = json.loads(raw)["msg"]["data"]
+            found[d["ip"]] = d
+        except (socket.timeout, ValueError, KeyError):
+            pass
+    s.close()
+    return list(found.values())
+
+
+def razer_packet(colors):
+    """colors: list of (r,g,b). Payload layout follows the DreamView/razer protocol:
+    BB, len(2), B0, 00, count, rgb..., xor-checksum."""
+    body = bytes([0xB0, 0x00, len(colors)]) + b"".join(bytes(c) for c in colors)
+    pkt = bytes([0xBB]) + struct.pack(">H", len(body)) + body
+    chk = 0
+    for b in pkt:
+        chk ^= b
+    return base64.b64encode(pkt + bytes([chk])).decode()
+
+
+class Device:
+    def __init__(self, ip):
+        self.ip = ip
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.razer_on = False
+
+    def _send(self, cmd, data):
+        self.sock.sendto(_msg(cmd, data), (self.ip, CTRL_PORT))
+
+    def power(self, on):
+        self._send("turn", {"value": 1 if on else 0})
+
+    def brightness(self, pct):
+        self._send("brightness", {"value": max(1, min(100, int(pct)))})
+
+    def color(self, r, g, b):
+        self._send("colorwc", {"color": {"r": r, "g": g, "b": b}, "colorTemInKelvin": 0})
+
+    def razer(self, enable):
+        pt = "uwABsQEK" if enable else "uwABsQAK"
+        self._send("razer", {"pt": pt})
+        self.razer_on = enable
+
+    def frame(self, colors):
+        """Send one frame of per-segment colours."""
+        if not self.razer_on:
+            self.razer(True)
+        self._send("razer", {"pt": razer_packet(colors)})
+
+    def status(self, timeout=2.0):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("", LISTEN_PORT))
+            s.sendto(_msg("devStatus", {}), (self.ip, CTRL_PORT))
+            s.settimeout(timeout)
+            raw, _ = s.recvfrom(4096)
+            return json.loads(raw)["msg"]["data"]
+        except (OSError, ValueError, KeyError):
+            return None
+        finally:
+            s.close()
