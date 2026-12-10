@@ -90,7 +90,7 @@ class H(BaseHTTPRequestHandler):
         try:
             b, p = self._body(), self.path
             if p == "/api/discover":
-                self._json(lan.discover())
+                self._json(lan.discover(ip=b.get("ip") or None))
             elif p == "/api/connect":
                 P.stop()
                 P.dev = lan.Device(b["ip"])

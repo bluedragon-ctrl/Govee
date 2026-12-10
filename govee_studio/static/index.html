@@ -79,9 +79,9 @@ async function save(){const r=await api('/api/save',anim());msg('Saved '+r.name)
 async function playDev(){await api('/api/play',anim())}
 function previewToggle(){if(timer){clearInterval(timer);timer=null;draw();return}
  let i=0;timer=setInterval(()=>{draw(frames[i%frames.length]);i++},1000/+$('fps').value)}
-async function discover(){msg('Scanning…');const l=await api('/api/discover',{});
+async function discover(){msg('Scanning…');const l=await api('/api/discover',{ip:$('ip').value.trim()});
  $('devs').innerHTML=l.map(d=>`<option value="${d.ip}">${d.sku} ${d.ip}</option>`).join('');
- if(l.length){$('ip').value=l[0].ip;msg('Found '+l.length)}else msg('No devices. Is LAN control enabled in the Govee Home app?')}
+ if(l.length){$('ip').value=l[0].ip;msg('Found '+l.length)}else msg('No reply. Check: LAN Control on in Govee Home; allow Python through the firewall (UDP 4002 in); try typing the curtain IP (from the router/app) then Scan again.')}
 $('devs').onchange=()=>$('ip').value=$('devs').value;
 async function connect(){const r=await api('/api/connect',{ip:$('ip').value,cols:+$('cols').value,rows:+$('rows').value,order:$('order').value});
  if(!r.error){cols=+$('cols').value;rows=+$('rows').value;frames=[blank()];cur=0;build();msg('Connected')}}

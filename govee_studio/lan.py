@@ -19,21 +19,54 @@ def _msg(cmd, data):
     return json.dumps({"msg": {"cmd": cmd, "data": data}}).encode()
 
 
-def discover(timeout=3.0):
-    """Return list of dicts: {ip, device, sku, ...}."""
+def _local_ips():
+    ips = set()
+    try:
+        for r in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(r[4][0])
+    except OSError:
+        pass
+    try:  # default-route address
+        t = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        t.connect(("8.8.8.8", 80))
+        ips.add(t.getsockname()[0])
+        t.close()
+    except OSError:
+        pass
+    return [i for i in ips if not i.startswith("127.")]
+
+
+def discover(timeout=3.0, ip=None):
+    """Return list of dicts: {ip, device, sku, ...}.
+    Sends the scan via multicast on every local interface, plus broadcast, plus a
+    direct unicast to `ip` if given (works even when multicast is filtered)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     s.bind(("", LISTEN_PORT))
-    s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
-                 struct.pack("4sl", socket.inet_aton(MCAST), socket.INADDR_ANY))
-    s.sendto(_msg("scan", {"account_topic": "reserve"}), (MCAST, SCAN_PORT))
+    msg = _msg("scan", {"account_topic": "reserve"})
+    for local in _local_ips() or ["0.0.0.0"]:
+        try:
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
+                         socket.inet_aton(MCAST) + socket.inet_aton(local))
+        except OSError:
+            pass
+        try:
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(local))
+            s.sendto(msg, (MCAST, SCAN_PORT))
+            s.sendto(msg, ("255.255.255.255", SCAN_PORT))
+        except OSError:
+            pass
+    if ip:
+        s.sendto(msg, (ip, SCAN_PORT))
     found, end = {}, time.time() + timeout
     while time.time() < end:
         s.settimeout(max(0.05, end - time.time()))
         try:
-            raw, _ = s.recvfrom(4096)
+            raw, addr = s.recvfrom(4096)
             d = json.loads(raw)["msg"]["data"]
-            found[d["ip"]] = d
+            if d.get("ip"):
+                found[d["ip"]] = d
         except (socket.timeout, ValueError, KeyError):
             pass
     s.close()
