@@ -27,3 +27,15 @@ Simple pixel art goes through in full colour.
 
 The last frame stays on the curtain after *Stop*. *Solid* or the Govee app switch it
 back to normal modes.
+
+## Examples
+Standalone scripts that draw pixel art straight onto an H70B3, no web app needed.
+Pass the curtain's IP if discovery doesn't find it.
+
+```
+python examples/heart.py [IP]                      # red heart, stays on
+python examples/christmas_tree.py [IP]             # twinkling tree with falling snow, Ctrl+C to stop
+python examples/christmas_tree.py [IP] --still     # the tree, sent once
+```
+
+Pictures are drawn as rows of characters mapped through a palette (see `examples/_common.py`).
