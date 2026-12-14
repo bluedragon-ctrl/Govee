@@ -73,7 +73,75 @@ def _scan(cols, rows, t, p):
     return [(255, 255, 255) if k == i else (0, 0, 0) for k in range(cols * rows)]
 
 
-GENERATORS = {"scan": _scan, "rainbow": _rainbow, "wave": _wave, "rain": _rain, "fire": _fire, "twinkle": _twinkle}
+# Christmas tree, designed for the 20x26 H70B3 and centred on other grids.
+# S star, G needles, T trunk, R/Y/B ornaments.
+TREE = [
+    "",
+    ".........S..........",
+    "........SSS.........",
+    ".........S..........",
+    ".........G..........",
+    "........GGG.........",
+    ".......GGRGG........",
+    "......GGGGGGG.......",
+    "........GGG.........",
+    ".......GGGGBG.......",
+    "......GYGGGGGG......",
+    ".....GGGGGGGRGG.....",
+    "........GGGG........",
+    ".......GGRGGGG......",
+    "......GGGGGGYGG.....",
+    ".....GBGGGGGGGGG....",
+    "....GGGGGRGGGGGGG...",
+    "...GGGGGGGGGGBGGGG..",
+    "..GGRGGGGYGGGGGGGRG.",
+    ".........TT.........",
+    ".........TT.........",
+    "........TTTT........",
+]
+TREE_COLORS = {"G": (0, 140, 0), "T": (110, 50, 10), "S": (255, 200, 0),
+               "R": (255, 0, 0), "Y": (255, 200, 0), "B": (0, 80, 255)}
+
+
+def tree_picture(cols, rows):
+    """The still tree: dict {index: (code, rgb)} for every lit pixel."""
+    ox = (cols - 20) // 2
+    out = {}
+    for y, row in enumerate(TREE[:rows]):
+        for x, c in enumerate(row):
+            if c in TREE_COLORS and 0 <= x + ox < cols:
+                out[y * cols + x + ox] = (c, TREE_COLORS[c])
+    return out
+
+
+def _christmas_tree(cols, rows, t, p):
+    """Tree with twinkling ornaments, a pulsing star and sparse snow falling behind it.
+    Every pixel is a function of t, so it plays the same at any frame rate.
+    params: snow (chance of a new flake per step, 0.35), snow_speed (rows/s, 2.5)."""
+    tree = tree_picture(cols, rows)
+    out = [(0, 0, 0)] * (cols * rows)
+    floor = min(rows, len(TREE))
+    step = int(t * p.get("snow_speed", 2.5))
+    chance = p.get("snow", 0.35)
+    for s in range(step - floor + 1, step + 1):  # flakes born in the last `floor` steps
+        rng = random.Random(s)
+        if rng.random() < chance:
+            i = (step - s) * cols + rng.randrange(cols)
+            if i not in tree:  # snow falls behind the tree
+                out[i] = (180, 180, 180)
+    pulse = 0.6 + 0.4 * abs((t % 2) - 1)
+    for i, (c, rgb) in tree.items():
+        if c == "S":
+            rgb = (255, int(200 * pulse), int(60 * (1 - pulse)))
+        elif c in "RYB":
+            k = random.Random(i * 1000 + int(t * 1.25 + (i % 7) / 7)).choice([0.1, 0.4, 1.0, 1.0])
+            rgb = tuple(int(v * k) for v in rgb)
+        out[i] = rgb
+    return out
+
+
+GENERATORS = {"scan": _scan, "rainbow": _rainbow, "wave": _wave, "rain": _rain, "fire": _fire, "twinkle": _twinkle,
+              "christmas_tree": _christmas_tree}
 
 
 def frames(anim):
