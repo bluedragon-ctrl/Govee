@@ -5,7 +5,8 @@ animation editor and built-in procedural effects (rainbow, wave, rain, fire, twi
 
 ## Setup
 1. In the **Govee Home** app: device → settings → enable **LAN Control**.
-2. `python3 -m govee_studio` (Python 3.8+, no dependencies), open http://127.0.0.1:8080
+2. `python3 -m govee_studio` (Python 3.8+, no dependencies), open http://127.0.0.1:8080.
+   On Windows, double-click `start_studio.bat`: it starts the studio and opens the page.
 3. *Scan LAN* (or type the IP), set grid size to match your curtain, *Connect*.
 
 Animations are saved as JSON in `animations/`.
@@ -27,3 +28,15 @@ Simple pixel art goes through in full colour.
 
 The last frame stays on the curtain after *Stop*. *Solid* or the Govee app switch it
 back to normal modes.
+
+## Examples
+Standalone scripts that draw pixel art straight onto an H70B3, no web app needed.
+Pass the curtain's IP if discovery doesn't find it.
+
+```
+python examples/heart.py [IP]                      # red heart, stays on
+python examples/christmas_tree.py [IP]             # twinkling tree with falling snow, Ctrl+C to stop
+python examples/christmas_tree.py [IP] --still     # the tree, sent once
+```
+
+Pictures are drawn as rows of characters mapped through a palette (see `examples/_common.py`).
