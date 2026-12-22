@@ -140,8 +140,27 @@ def _christmas_tree(cols, rows, t, p):
     return out
 
 
+SNOW_COLORS = [(255, 255, 255), (130, 190, 255)]  # white, light blue
+
+
+def _snow(cols, rows, t, p):
+    """Sparse snow: single dots, never more than `flakes` (5) lit at once.
+    Each flake falls, pauses out of sight, then restarts in a new column.
+    params: flakes (5), speed (rows/s, 2.5)."""
+    out = [(0, 0, 0)] * (cols * rows)
+    n = p.get("flakes", 5)
+    cycle = rows + 6  # rows fallen per lap, including the pause
+    for k in range(n):
+        speed = p.get("speed", 2.5) * (0.8 + 0.4 * k / n)  # so they don't fall in step
+        lap, y = divmod(int(t * speed + k * cycle / n), cycle)
+        if y < rows:
+            rng = random.Random(lap * 1000 + k)
+            out[y * cols + rng.randrange(cols)] = rng.choice(SNOW_COLORS)
+    return out
+
+
 GENERATORS = {"scan": _scan, "rainbow": _rainbow, "wave": _wave, "rain": _rain, "fire": _fire, "twinkle": _twinkle,
-              "christmas_tree": _christmas_tree}
+              "christmas_tree": _christmas_tree, "snow": _snow}
 
 
 def frames(anim):
