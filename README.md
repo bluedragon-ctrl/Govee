@@ -2,7 +2,7 @@
 
 Local web app to control a Govee LED curtain light over the LAN, with a pixel/frame
 animation editor and built-in procedural effects (rainbow, wave, rain, fire, twinkle,
-christmas_tree).
+christmas_tree, snow).
 
 ## Setup
 1. In the **Govee Home** app: device → settings → enable **LAN Control**.
